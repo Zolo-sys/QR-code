@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate QR Code Studio Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+    <script sFooter rc="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #2563eb;
+            --secondary: #8b5cf6;
+            --accent: #10b981;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --light: #f8fafc;
+            --dark: #1e293b;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 16px;
+            color: white;
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea, #8b5cf6, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .smooth-transition {
+            transition: all 0.3s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-fadeIn {
+            animation: fadeIn 0.6s ease-out;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 5px rgba(255, 255, 255, 0.5), 0 0 10px rgba(255, 255, 255, 0.3); }
+            50% { box-shadow: 0 0 15px rgba(255, 255, 255, 0.8), 0 0 25px rgba(255, 255, 255, 0.6); }
+        }
+
+        .glow-effect {
+            animation: glow 2s infinite alternate;
+        }
+        
+        .qr-canvas-wrapper {
+            position: relative;
+            overflow: hidden;
+            border-radius: 16px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            /* Fixed size for the wrapper to prevent layout shifts */
+            max-width: 100%; 
+            max-height: 400px; /* Adjust as needed */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .qr-canvas-wrapper canvas {
+            max-width: 100%;
+            max-height: 100%;
+            height: auto; /* Maintain aspect ratio */
+            display: block; /* Remove extra space below canvas */
+        }
+        
+        .pattern-dot canvas {
+            border-radius: 50% !important;
+        }
+        
+        .pattern-rounded canvas {
+            border-radius: 12px !important;
+        }
+        
+        .pattern-square canvas {
+            border-radius: 0 !important;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 3px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+        
+        /* Mobile responsiveness */
+        @media (max-width: 768px) {
+            .mobile-stack {
+                flex-direction: column;
+            }
+            
+            .mobile-full {
+                width: 100%;
+            }
+            
+            .mobile-text-center {
+                text-align: center;
+            }
+            
+            .mobile-p-4 {
+                padding: 1rem;
+            }
+            
+            .mobile-grid-1 {
+                grid-template-columns: 1fr;
+            }
+
+            .qr-canvas-wrapper {
+                max-height: 300px; /* Smaller on mobile */
+            }
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            border-radius: 8px;
+            height: 40px;
+        }
+        
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+            border-radius: 8px;
+        }
+        
+        input[type="color"]::-webkit-color-swatch {
+            border: none;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen py-4 md:py-8">
+    <div class="container mx-auto px-2 md:px-4 max-w-7xl">
+        <!-- Header -->
+        <header class="text-center mb-8 md:mb-12">
+            <div class="glass-effect p-6 md:p-8 mb-6 rounded-2xl animate-fadeIn">
+                <div class="flex items-center justify-center mb-4">
+                    <div class="w-16 h-16 md:w-20 md:h-20 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center pulse">
+                        <i class="fas fa-qrcode text-2xl md:text-3xl text-white"></i>
+                    </div>
+                </div>
+                <h1 class="text-2xl md:text-4xl font-bold text-white mb-3 md:mb-4 mobile-text-center">
+                    Ultimate QR Code Studio Pro
+                </h1>
+                <p class="text-sm md:text-lg text-blue-100 opacity-90 mobile-text-center">
+                    Create stunning QR Codes with advanced customization and professional features
+                </p>
+            </div>
+        </header>
+
+        <div class="grid lg:grid-cols-2 gap-6 md:gap-8 mb-8 md:mb-12 mobile-stack">
+            <!-- Input Section -->
+            <div class="glass-effect p-4 md:p-6 rounded-2xl card-hover">
+                <h2 class="text-xl md:text-2xl font-semibold text-white mb-4 md:mb-6 flex items-center">
+                    <i class="fas fa-sliders-h mr-3 gradient-text"></i>
+                    Design Studio
+                </h2>
+                
+                <!-- Content Type Tabs -->
+                <div class="mb-4 md:mb-6">
+                    <label class="block text-white text-sm md:text-base font-medium mb-2 md:mb-3">Content Type</label>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                        <button onclick="switchTab('url')" class="tab-btn bg-blue-600 text-white py-2 px-3 md:px-4 rounded-lg text-xs md:text-sm font-medium transition-all hover:bg-blue-700 active:scale-95">
+                            <i class="fas fa-link mr-1"></i> URL
+                        </button>
+                        <button onclick="switchTab('text')" class="tab-btn bg-gray-600 text-white py-2 px-3 md:px-4 rounded-lg text-xs md:text-sm font-medium transition-all hover:bg-gray-700 active:scale-95">
+                            <i class="fas fa-text-height mr-1"></i> Text
+                        </button>
+                        <button onclick="switchTab('contact')" class="tab-btn bg-gray-600 text-white py-2 px-3 md:px-4 rounded-lg text-xs md:text-sm font-medium transition-all hover:bg-gray-700 active:scale-95">
+                            <i class="fas fa-user mr-1"></i> Contact
+                        </button>
+                        <button onclick="switchTab('wifi')" class="tab-btn bg-gray-600 text-white py-2 px-3 md:px-4 rounded-lg text-xs md:text-sm font-medium transition-all hover:bg-gray-700 active:scale-95">
+                            <i class="fas fa-wifi mr-1"></i> Wi-Fi
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Content Inputs -->
+                <div id="content-inputs" class="space-y-4 md:space-y-6 custom-scrollbar" style="max-height: 400px; overflow-y: auto;">
+                    <!-- URL Input -->
+                    <div id="url-input" class="content-panel">
+                        <label class="block text-white text-sm md:text-base font-medium mb-2">Website URL</label>
+                        <input type="url" id="url-text" placeholder="https://example.com" 
+                                 class="w-full px-3 md:px-4 py-2 md:py-3 bg-white/10 border border-white/20 rounded-lg text-white placeholder-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all">
+                    </div>
+
+                    <!-- Text Input -->
+                    <div id="text-input" class="content-panel hidden">
+                        <label class="block text-white text-sm md:text-base font-medium mb-2">Text Content</label>
+                        <textarea id="text-content" rows="3" placeholder="Enter your text here..." 
+                                    class="w-full px-3 md:px-4 py-2 md:py-3 bg-white/10 border border-white/20 rounded-lg text-white placeholder-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition-all resize-none"></textarea>
+                    </div>
+
+                    <!-- Contact Input -->
+                    <div id="contact-input" class="content-panel hidden space-y-3 md:space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-white text-sm font-medium mb-1">First Name</label>
+                                <input type="text" id="contact-firstname" class="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white">
+                            </div>
+                            <div>
+                                <label class="block text-white text-sm font-medium mb-1">Last Name</label>
+                                <input type="text" id="contact-lastname" class="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-white text-sm font-medium mb-1">Phone</label>
+                            <input type="tel" id="contact-phone" class="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white">
+                        </div>
+                        <div>
+                            <label class="block text-white text-sm font-medium mb-1">Email</label>
+                            <input type="email" id="contact-email" class="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white">
+                        </div>
+                    </div>
+
+                    <!-- Wi-Fi Input -->
+                    <div id="wifi-input" class="content-panel hidden space-y-3 md:space-y-4">
+                        <div>
+                            <label class="block text-white text-sm font-medium mb-1">Network Name (SSID)</label>
+                            <input type="text" id="wifi-ssid" class="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white">
+                        </div>
+                        <div>
+                            <label class="block text-white text-sm font-medium mb-1">Password</label>
+                            <input type="password" id="wifi-password" class="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white">
+                        </div>
+                        <div>
+                            <label class="block text-white text-sm font-medium mb-1">Encryption</label>
+                            <select id="wifi-encryption" class="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white">
+                                <option value="WPA">WPA/WPA2</option>
+                                <option value="WEP">WEP</option>
+                                <option value="nopass">None</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Logo Upload Section -->
+                <div class="mt-6 md:mt-8">
+                    <h3 class="text-lg font-semibold text-white mb-3 md:mb-4 flex items-center">
+                        <i class="fas fa-image mr-2 gradient-text"></i>
+                        Logo Customization
+                    </h3>
+                    
+                    <div class="mb-3 md:mb-4">
+                        <label class="block text-white text-sm font-medium mb-2">Upload Logo</label>
+                        <input type="file" id="logo-upload" accept="image/*" class="hidden">
+                        <div class="flex space-x-2 md:space-x-4">
+                            <button onclick="document.getElementById('logo-upload').click()" class="bg-blue-600 hover:bg-blue-700 text-white py-2 px-3 md:px-4 rounded-lg text-sm font-medium transition-all">
+                                <i class="fas fa-upload mr-1"></i> Choose Logo
+                            </button>
+                            <button onclick="removeLogo()" class="bg-red-600 hover:bg-red-700 text-white py-2 px-3 md:px-4 rounded-lg text-sm font-medium transition-all">
+                                <i class="fas fa-trash mr-1"></i> Remove
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="logo-preview-container" class="hidden">
+                        <label class="block text-white text-sm font-medium mb-2">Logo Preview</label>
+                        <div class="logo-preview p-3 md:p-4 mb-3 md:mb-4">
+                            <img id="logo-preview" class="max-w-full max-h-24 md:max-h-32 mx-auto" alt="Uploaded logo preview" src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/84306e52-cb50-4a7d-a52b-f96c8ebf22b8.png">
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 mb-3 md:mb-4">
+                            <div>
+                                <label class="block text-white text-sm font-medium mb-1">Logo Size</label>
+                                <input type="range" id="logo-size" min="10" max="30" value="20" 
+                                        class="w-full h-2 bg-blue-200 rounded-lg appearance-none cursor-pointer">
+                                <span id="logo-size-value" class="text-white text-xs md:text-sm">20%</span>
+                            </div>
+                            <div>
+                                <label class="block text-white text-sm font-medium mb-1">Logo Opacity</label>
+                                <input type="range" id="logo-opacity" min="0" max="100" value="100" 
+                                        class="w-full h-2 bg-blue-200 rounded-lg appearance-none cursor-pointer">
+                                <span id="logo-opacity-value" class="text-white text-xs md:text-sm">100%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Advanced Options -->
+                <div class="mt-6 md:mt-8">
+                    <h3 class="text-lg font-semibold text-white mb-3 md:mb-4 flex items-center">
+                        <i class="fas fa-cog mr-2 gradient-text"></i>
+                        Advanced Settings
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 mb-3 md:mb-4">
+                        <div>
+                            <label class="block text-white text-sm font-medium mb-1">QR Code Size</label>
+                            <input type="range" id="size-slider" min="100" max="1000" value="300" 
+                                   class="w-full h-2 bg-blue-200 rounded-lg appearance-none cursor-pointer">
+                            <span id="size-value" class="text-white text-xs md:text-sm">300px</span>
+                        </div>
+                        <div>
+                            <label class="block text-white text-sm font-medium mb-1">Margin</label>
+                            <input type="range" id="margin-slider" min="0" max="4" value="1" 
+                                   class="w-full h-2 bg-blue-200 rounded-lg appearance-none cursor-pointer">
+                            <span id="margin-value" class="text-white text-xs md:text-sm">1 unit</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 mb-3 md:mb-4">
+                        <div>
+                            <label class="block text-white text-sm font-medium mb-1">Foreground Color</label>
+                            <input type="color" id="foreground-color" value="#000000" 
+                                   class="w-full h-8 md:h-10 bg-white/10 border border-white/20 rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-white text-sm font-medium mb-1">Background Color</label>
+                            <input type="color" id="background-color" value="#ffffff" 
+                                   class="w-full h-8 md:h-10 bg-white/10 border border-white/20 rounded-lg">
+                        </div>
+                    </div>
+
+                    <!-- New: Eye Colors -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 mb-3 md:mb-4">
+                        <div>
+                            <label class="block text-white text-sm font-medium mb-1">Eye Color 1</label>
+                            <input type="color" id="eye-color1" value="#000000" 
+                                   class="w-full h-8 md:h-10 bg-white/10 border border-white/20 rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-white text-sm font-medium mb-1">Eye Color 2</label>
+                            <input type="color" id="eye-color2" value="#000000" 
+                                   class="w-full h-8 md:h-10 bg-white/10 border border-white/20 rounded-lg">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 mb-3 md:mb-4">
+                        <div>
+                            <label class="block text-white text-sm font-medium mb-1">Eye Color 3</label>
+                            <input type="color" id="eye-color3" value="#000000" 
+                                   class="w-full h-8 md:h-10 bg-white/10 border border-white/20 rounded-lg">
+                        </div>
+                    </div>
+
+                    <!-- New: Gradient QR Code -->
+                    <div class="mb-3 md:mb-4">
+                        <label class="block text-white text-sm font-medium mb-1">Gradient QR Code</label>
+                        <div class="grid grid-cols-2 gap-3 md:gap-4 mb-2">
+                            <div>
+                                <label class="block text-white text-xs font-medium mb-1">Start Color</label>
+                                <input type="color" id="gradient-start-color" value="#3b82f6" 
+                                       class="w-full h-8 md:h-10 bg-white/10 border border-white/20 rounded-lg">
+                            </div>
+                            <div>
+                                <label class="block text-white text-xs font-medium mb-1">End Color</label>
+                                <input type="color" id="gradient-end-color" value="#8b5cf6" 
+                                       class="w-full h-8 md:h-10 bg-white/10 border border-white/20 rounded-lg">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-white text-xs font-medium mb-1">Gradient Angle</label>
+                            <input type="range" id="gradient-angle" min="0" max="360" value="135" 
+                                   class="w-full h-2 bg-blue-200 rounded-lg appearance-none cursor-pointer">
+                            <span id="gradient-angle-value" class="text-white text-xs md:text-sm">135°</span>
+                        </div>
+                        <div class="mt-2">
+                            <input type="checkbox" id="enable-gradient" class="mr-2">
+                            <label for="enable-gradient" class="text-white text-sm">Enable Gradient</label>
+                        </div>
+                    </div>
+
+                    <!-- New: Background Image -->
+                    <div class="mt-6 md:mt-8">
+                        <h3 class="text-lg font-semibold text-white mb-3 md:mb-4 flex items-center">
+                            <i class="fas fa-image mr-2 gradient-text"></i>
+                            Background Image
+                        </h3>
+                        <div class="mb-3 md:mb-4">
+                            <label class="block text-white text-sm font-medium mb-2">Upload Background Image</label>
+                            <input type="file" id="bg-image-upload" accept="image/*" class="hidden">
+                            <div class="flex space-x-2 md:space-x-4">
+                                <button onclick="document.getElementById('bg-image-upload').click()" class="bg-blue-600 hover:bg-blue-700 text-white py-2 px-3 md:px-4 rounded-lg text-sm font-medium transition-all">
+                                    <i class="fas fa-upload mr-1"></i> Choose Image
+                                </button>
+                                <button onclick="removeBgImage()" class="bg-red-600 hover:bg-red-700 text-white py-2 px-3 md:px-4 rounded-lg text-sm font-medium transition-all">
+                                    <i class="fas fa-trash mr-1"></i> Remove
+                                </button>
+                            </div>
+                        </div>
+                        <div id="bg-image-preview-container" class="hidden">
+                            <label class="block text-white text-sm font-medium mb-2">Background Image Preview</label>
+                            <div class="logo-preview p-3 md:p-4 mb-3 md:mb-4">
+                                <img id="bg-image-preview" class="max-w-full max-h-24 md:max-h-32 mx-auto" alt="Uploaded background preview">
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 mb-3 md:mb-4">
+                                <div>
+                                    <label class="block text-white text-sm font-medium mb-1">Image Opacity</label>
+                                    <input type="range" id="bg-image-opacity" min="0" max="100" value="100" 
+                                            class="w-full h-2 bg-blue-200 rounded-lg appearance-none cursor-pointer">
+                                    <span id="bg-image-opacity-value" class="text-white text-xs md:text-sm">100%</span>
+                                </div>
+                                <div>
+                                    <label class="block text-white text-sm font-medium mb-1">Image Blur</label>
+                                    <input type="range" id="bg-image-blur" min="0" max="10" value="0" 
+                                            class="w-full h-2 bg-blue-200 rounded-lg appearance-none cursor-pointer">
+                                    <span id="bg-image-blur-value" class="text-white text-xs md:text-sm">0px</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- New: QR Code Frame/Border -->
+                    <div class="mt-6 md:mt-8">
+                        <h3 class="text-lg font-semibold text-white mb-3 md:mb-4 flex items-center">
+                            <i class="fas fa-border-all mr-2 gradient-text"></i>
+                            QR Code Frame
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 mb-3 md:mb-4">
+                            <div>
+                                <label class="block text-white text-sm font-medium mb-1">Border Color</label>
+                                <input type="color" id="border-color" value="#000000" 
+                                       class="w-full h-8 md:h-10 bg-white/10 border border-white/20 rounded-lg">
+                            </div>
+                            <div>
+                                <label class="block text-white text-sm font-medium mb-1">Border Thickness</label>
+                                <input type="range" id="border-thickness" min="0" max="20" value="0" 
+                                       class="w-full h-2 bg-blue-200 rounded-lg appearance-none cursor-pointer">
+                                <span id="border-thickness-value" class="text-white text-xs md:text-sm">0px</span>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4 mb-3 md:mb-4">
+                            <div>
+                                <label class="block text-white text-sm font-medium mb-1">Border Radius</label>
+                                <input type="range" id="border-radius" min="0" max="50" value="0" 
+                                       class="w-full h-2 bg-blue-200 rounded-lg appearance-none cursor-pointer">
+                                <span id="border-radius-value" class="text-white text-xs md:text-sm">0px</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 md:mb-4">
+                        <label class="block text-white text-sm font-medium mb-1">Error Correction Level</label>
+                        <select id="error-level" class="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white">
+                            <option value="L">Low (7%)</option>
+                            <option value="M" selected>Medium (15%)</option>
+                            <option value="Q">Quartile (25%)</option>
+                            <option value="H">High (30%)</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3 md:mb-4">
+                        <label class="block text-white text-sm font-medium mb-1">QR Code Pattern</label>
+                        <select id="qr-pattern" class="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white">
+                            <option value="square">Square Dots</option>
+                            <option value="rounded">Rounded Dots</option>
+                            <option value="dot">Circular Dots</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Generate Button (still available for manual trigger) -->
+                <button onclick="generateQRCode(true)" class="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold py-3 px-6 rounded-lg transition-all mt-4 md:mt-6 pulse">
+                    <i class="fas fa-bolt mr-2"></i>
+                    Generate QR Code
+                </button>
+
+                <!-- New: Batch Generation (Conceptual) -->
+                <button onclick="batchGenerate()" class="w-full bg-gradient-to-r from-green-600 to-teal-600 hover:from-green-700 hover:to-teal-700 text-white font-semibold py-3 px-6 rounded-lg transition-all mt-4 md:mt-6">
+                    <i class="fas fa-layer-group mr-2"></i>
+                    Batch Generate (Advanced)
+                </button>
+            </div>
+
+            <!-- Preview Section -->
+            <div class="glass-effect p-4 md:p-6 rounded-2xl card-hover">
+                <h2 class="text-xl md:text-2xl font-semibold text-white mb-4 md:mb-6 flex items-center">
+                    <i class="fas fa-eye mr-3 gradient-text"></i>
+                    Live Preview & Export
+                </h2>
+                
+                <div class="flex justify-center mb-4 md:mb-6">
+                    <div class="qr-canvas-wrapper p-4 md:p-6 rounded-xl bg-white">
+                        <div id="qrcode" class="flex items-center justify-center w-full h-full">
+                            <div class="text-center text-gray-600">
+                                <i class="fas fa-qrcode text-4xl md:text-6xl mb-3 md:mb-4 opacity-50"></i>
+                                <p class="text-sm md:text-base">Your QR code will appear here</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Real-time Controls -->
+                <div class="glass-effect p-3 md:p-4 rounded-lg mb-4 md:mb-6">
+                    <h3 class="text-base md:text-lg font-semibold text-white mb-2 md:mb-3">Real-time Adjustments</h3>
+                    <div class="grid grid-cols-2 gap-2 md:gap-3">
+                        <button onclick="adjustQR('brightness', 10)" class="bg-blue-600 hover:bg-blue-700 text-white py-2 px-2 md:px-3 rounded text-xs md:text-sm transition-all">
+                            <i class="fas fa-sun mr-1"></i> Brighter
+                        </button>
+                        <button onclick="adjustQR('brightness', -10)" class="bg-gray-600 hover:bg-gray-700 text-white py-2 px-2 md:px-3 rounded text-xs md:text-sm transition-all">
+                            <i class="fas fa-moon mr-1"></i> Darker
+                        </button>
+                        <button onclick="adjustQR('contrast', 10)" class="bg-green-600 hover:bg-green-700 text-white py-2 px-2 md:px-3 rounded text-xs md:text-sm transition-all">
+                            <i class="fas fa-adjust mr-1"></i> More Contrast
+                        </button>
+                        <button onclick="adjustQR('contrast', -10)" class="bg-gray-600 hover:bg-gray-700 text-white py-2 px-2 md:px-3 rounded text-xs md:text-sm transition-all">
+                            <i class="fas fa-adjust mr-1"></i> Less Contrast
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Download Options -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 mb-4 md:mb-6 mobile-grid-1">
+                    <button onclick="downloadQR('png')" class="bg-green-600 hover:bg-green-700 text-white py-2 px-2 md:px-4 rounded-lg text-xs md:text-sm font-medium transition-all">
+                        <i class="fas fa-download mr-1"></i> PNG
+                    </button>
+                    <button onclick="downloadQR('jpeg')" class="bg-yellow-600 hover:bg-yellow-700 text-white py-2 px-2 md:px-4 rounded-lg text-xs md:text-sm font-medium transition-all">
+                        <i class="fas fa-download mr-1"></i> JPEG
+                    </button>
+                    <button onclick="downloadQR('svg')" class="bg-purple-600 hover:bg-purple-700 text-white py-2 px-2 md:px-4 rounded-lg text-xs md:text-sm font-medium transition-all">
+                        <i class="fas fa-download mr-1"></i> SVG
+                    </button>
+                    <button onclick="downloadQR('pdf')" class="bg-red-600 hover:bg-red-700 text-white py-2 px-2 md:px-4 rounded-lg text-xs md:text-sm font-medium transition-all">
+                        <i class="fas fa-download mr-1"></i> PDF
+                    </button>
+                </div>
+
+                <!-- Share Options -->
+                <div class="mb-4 md:mb-6">
+                    <h3 class="text-base md:text-lg font-semibold text-white mb-2 md:mb-3">Share & Export</h3>
+                    <div class="flex flex-wrap gap-1 md:gap-2">
+                        <button onclick="shareSocial('facebook')" class="bg-blue-600 hover:bg-blue-700 text-white p-2 md:p-3 rounded-lg transition-all">
+                            <i class="fab fa-facebook-f text-xs md:text-sm"></i>
+                        </button>
+                        <button onclick="shareSocial('twitter')" class="bg-blue-400 hover:bg-blue-500 text-white p-2 md:p-3 rounded-lg transition-all">
+                            <i class="fab fa-twitter text-xs md:text-sm"></i>
+                        </button>
+                        <button onclick="shareSocial('linkedin')" class="bg-blue-700 hover:bg-blue-800 text-white p-2 md:p-3 rounded-lg transition-all">
+                            <i class="fab fa-linkedin-in text-xs md:text-sm"></i>
+                        </button>
+                        <button onclick="copyToClipboard()" class="bg-gray-600 hover:bg-gray-700 text-white p-2 md:p-3 rounded-lg transition-all">
+                            <i class="fas fa-copy text-xs md:text-sm"></i>
+                        </button>
+                        <button onclick="shareSocial('whatsapp')" class="bg-green-500 hover:bg-green-600 text-white p-2 md:p-3 rounded-lg transition-all">
+                            <i class="fab fa-whatsapp text-xs md:text-sm"></i>
+                        </button>
+                        <button onclick="shareEmail()" class="bg-red-500 hover:bg-red-600 text-white p-2 md:p-3 rounded-lg transition-all">
+                            <i class="fas fa-envelope text-xs md:text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- New: Interactive QR Code (Conceptual) -->
+                <div class="glass-effect p-3 md:p-4 rounded-lg mb-4 md:mb-6">
+                    <h3 class="text-base md:text-lg font-semibold text-white mb-2 md:mb-3">Interactive QR Code</h3>
+                    <p class="text-xs md:text-sm text-blue-100 mb-2">
+                        Add clickable elements or dynamic content (requires advanced setup).
+                    </p>
+                    <button onclick="showNotification('This feature requires advanced backend integration!', 'info')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-4 rounded-lg text-sm font-medium transition-all">
+                        <i class="fas fa-hand-pointer mr-1"></i> Enable Interactive Mode
+                    </button>
+                </div>
+
+                <!-- Stats -->
+                <div class="glass-effect p-3 md:p-4 rounded-lg">
+                    <h3 class="text-base md:text-lg font-semibold text-white mb-2 md:mb-3">QR Code Analytics</h3>
+                    <div class="text-xs md:text-sm text-blue-100 space-y-1 md:space-y-2">
+                        <div class="flex justify-between">
+                            <span>Data Capacity:</span>
+                            <span id="data-capacity">0 characters</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Error Correction:</span>
+                            <span id="error-correction">Medium (15%)</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Version:</span>
+                            <span id="qr-version">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>File Size:</span>
+                            <span id="file-size">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Scan Success:</span>
+                            <span id="scan-rate">98%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features Section -->
+        <div class="glass-effect p-4 md:p-6 rounded-2xl mb-8 md:mb-12">
+            <h2 class="text-xl md:text-2xl font-semibold text-white mb-4 md:mb-8 text-center">Advanced Features</h2>
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+                <div class="feature-card bg-white/10 p-4 md:p-6 rounded-xl text-center transition-all card-hover">
+                    <div class="w-12 h-12 md:w-16 md:h-16 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-3 md:mb-4">
+                        <i class="fas fa-image text-xl md:text-2xl text-white"></i>
+                    </div>
+                    <h3 class="text-base md:text-lg font-semibold text-white mb-1 md:mb-2">Logo Integration</h3>
+                    <p class="text-blue-100 text-xs md:text-sm">Upload custom logos with size and opacity control</p>
+                </div>
+                <div class="feature-card bg-white/10 p-4 md:p-6 rounded-xl text-center transition-all card-hover">
+                    <div class="w-12 h-12 md:w-16 md:h-16 bg-green-600 rounded-full flex items-center justify-center mx-auto mb-3 md:mb-4">
+                        <i class="fas fa-download text-xl md:text-2xl text-white"></i>
+                    </div>
+                    <h3 class="text-base md:text-lg font-semibold text-white mb-1 md:mb-2">Multiple Formats</h3>
+                    <p class="text-blue-100 text-xs md:text-sm">PNG, JPEG, SVG, PDF export options</p>
+                </div>
+                <div class="feature-card bg-white/10 p-4 md:p-6 rounded-xl text-center transition-all card-hover">
+                    <div class="w-12 h-12 md:w-16 md:h-16 bg-purple-600 rounded-full flex items-center justify-center mx-auto mb-3 md:mb-4">
+                        <i class="fas fa-shield-alt text-xl md:text-2xl text-white"></i>
+                    </div>
+                    <h3 class="text-base md:text-lg font-semibold text-white mb-1 md:mb-2">Error Correction</h3>
+                    <p class="text-blue-100 text-xs md:text-sm">Up to 30% error correction for damaged codes</p>
+                </div>
+                <div class="feature-card bg-white/10 p-4 md:p-6 rounded-xl text-center transition-all card-hover">
+                    <div class="w-12 h-12 md:w-16 md:h-16 bg-red-600 rounded-full flex items-center justify-center mx-auto mb-3 md:mb-4">
+                        <i class="fas fa-paint-brush text-xl md:text-2xl text-white"></i>
+                    </div>
+                    <h3 class="text-base md:text-lg font-semibold text-white mb-1 md:mb-2">Real-time Editing</h3>
+                    <p class="text-blue-100 text-xs md:text-sm">Adjust brightness, contrast, and colors live</p>
+                </div>
+                <!-- New Feature Cards -->
+                <div class="feature-card bg-white/10 p-4 md:p-6 rounded-xl text-center transition-all card-hover">
+                    <div class="w-12 h-12 md:w-16 md:h-16 bg-yellow-600 rounded-full flex items-center justify-center mx-auto mb-3 md:mb-4">
+                        <i class="fas fa-palette text-xl md:text-2xl text-white"></i>
+                    </div>
+                    <h3 class="text-base md:text-lg font-semibold text-white mb-1 md:mb-2">Eye & Gradient Colors</h3>
+                    <p class="text-blue-100 text-xs md:text-sm">Customize eye colors and add stunning gradients</p>
+                </div>
+                <div class="feature-card bg-white/10 p-4 md:p-6 rounded-xl text-center transition-all card-hover">
+                    <div class="w-12 h-12 md:w-16 md:h-16 bg-cyan-600 rounded-full flex items-center justify-center mx-auto mb-3 md:mb-4">
+                        <i class="fas fa-image-portrait text-xl md:text-2xl text-white"></i>
+                    </div>
+                    <h3 class="text-base md:text-lg font-semibold text-white mb-1 md:mb-2">Background Images</h3>
+                    <p class="text-blue-100 text-xs md:text-sm">Overlay QR Codes on custom background images</p>
+                </div>
+                <div class="feature-card bg-white/10 p-4 md:p-6 rounded-xl text-center transition-all card-hover">
+                    <div class="w-12 h-12 md:w-16 md:h-16 bg-orange-600 rounded-full flex items-center justify-center mx-auto mb-3 md:mb-4">
+                        <i class="fas fa-vector-square text-xl md:text-2xl text-white"></i>
+                    </div>
+                    <h3 class="text-base md:text-lg font-semibold text-white mb-1 md:mb-2">Custom Frames</h3>
+                    <p class="text-blue-100 text-xs md:text-sm">Add stylish borders and rounded corners</p>
+                </div>
+                <div class="feature-card bg-white/10 p-4 md:p-6 rounded-xl text-center transition-all card-hover">
+                    <div class="w-12 h-12 md:w-16 md:h-16 bg-pink-600 rounded-full flex items-center justify-center mx-auto mb-3 md:mb-4">
+                        <i class="fas fa-robot text-xl md:text-2xl text-white"></i>
+                    </div>
+                    <h3 class="text-base md:text-lg font-semibold text-white mb-1 md:mb-2">Smart Generation</h3>
+                    <p class="text-blue-100 text-xs md:text-sm">Automatic updates on input changes for seamless design</p>
+                </div>
+            </div>
+        </div>
+
+   <!-- Footer -->
+<footer class="relative glass-effect p-6 md:p-8 rounded-2xl text-center text-blue-100 text-xs md:text-sm mt-8 md:mt-12 shadow-xl overflow-hidden">
+    
+    <!-- Subtle animated background glow -->
+    <div class="absolute inset-0 bg-gradient-to-r from-blue-700/10 via-purple-600/10 to-indigo-700/10 blur-3xl animate-pulse"></div>
+
+    <div class="relative grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 items-start z-10">
+        <!-- About Section -->
+        <div class="text-left">
+            <h3 class="text-lg md:text-xl font-semibold text-white mb-3 gradient-text">About Us</h3>
+            <p class="text-blue-100 leading-relaxed opacity-90">
+                Ultimate QR Code Studio Pro is your go-to tool for creating professional and highly customized QR codes. 
+                We empower you with advanced features to design QR codes that truly stand out.
+            </p>
+        </div>
+
+        <!-- Contact -->
+        <div class="text-left">
+            <h3 class="text-lg md:text-xl font-semibold text-white mb-3 gradient-text">Connect With Us</h3>
+            <div class="flex flex-col gap-3 mb-4">
+                <!-- Contact Me Button -->
+                <button onclick="contactMe()" 
+                        class="bg-blue-500 hover:bg-blue-600 text-white py-2 px-4 rounded-lg text-sm font-medium 
+                               transition-all glow-effect flex items-center justify-center shadow-md hover:shadow-blue-400/50 hover:scale-105">
+                    <i class="fas fa-envelope mr-2"></i>
+                    Contact Me
+                </button>
+
+                <!-- YouTube Subscription Button -->
+                <button onclick="subscribeYouTube()" 
+                        class="bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 
+                               text-white py-2 px-4 rounded-lg text-sm font-medium transition-all flex items-center justify-center 
+                               shadow-md hover:shadow-purple-500/50 hover:scale-105">
+                    <i class="fab fa-youtube mr-2"></i>
+                    Subscribe @frusto360
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Bar -->
+    <div class="relative border-t border-white/10 pt-6 mt-6 z-10">
+        <p class="drop-shadow">&copy; 2024 Ultimate QR Code Studio Pro. All rights reserved.</p>
+        <p class="mt-1 opacity-80">Designed and Developed with 
+            <i class="fas fa-heart text-red-400 animate-pulse drop-shadow"></i> for @frusto360
+        </p>
+    </div>
+</footer>
+</div>
+
+    <script>
+        // Initialize variables
+        let currentQRData = null;
+        let canvas = null;
+        let logoImage = null;
+        let bgImage = null; // New: Background image object
+        let hasGeneratedOnce = false; // Flag to track if QR Code has been generated at least once
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', function() {
+            initQRCode();
+            setupEventListeners();
+            setDefaultValues();
+            // Do NOT call generateQRCode() here. It will be called on first manual click or input change.
+        });
+
+        function initQRCode() {
+            // Initialize with sample content
+            document.getElementById('url-text').value = 'https://www.youtube.com/@frusto360';
+            document.getElementById('text-content').value = 'Hello! Scan this QR code for amazing content!';
+            document.getElementById('contact-firstname').value = 'John';
+            document.getElementById('contact-lastname').value = 'Doe';
+            document.getElementById('contact-phone').value = '+1234567890';
+            document.getElementById('contact-email').value = 'john.doe@example.com';
+            document.getElementById('wifi-ssid').value = 'MyWifiNetwork';
+            document.getElementById('wifi-password').value = 'securepassword';
+        }
+
+        function setupEventListeners() {
+            // Slider value updates
+            document.getElementById('size-slider').addEventListener('input', function() {
+                document.getElementById('size-value').textContent = this.value + 'px';
+                if (hasGeneratedOnce) debounce(generateQRCode, 300)();
+            });
+            
+            document.getElementById('margin-slider').addEventListener('input', function() {
+                document.getElementById('margin-value').textContent = this.value + ' unit' + (this.value != 1 ? 's' : '');
+                if (hasGeneratedOnce) debounce(generateQRCode, 300)();
+            });
+            
+            document.getElementById('logo-size').addEventListener('input', function() {
+                document.getElementById('logo-size-value').textContent = this.value + '%';
+                if (hasGeneratedOnce) debounce(generateQRCode, 300)();
+            });
+            
+            document.getElementById('logo-opacity').addEventListener('input', function() {
+                document.getElementById('logo-opacity-value').textContent = this.value + '%';
+                if (hasGeneratedOnce) debounce(generateQRCode, 300)();
+            });
+
+            // New: Gradient Angle Slider
+            document.getElementById('gradient-angle').addEventListener('input', function() {
+                document.getElementById('gradient-angle-value').textContent = this.value + '°';
+                if (hasGeneratedOnce) debounce(generateQRCode, 300)();
+            });
+
+            // New: Background Image Opacity & Blur Sliders
+            document.getElementById('bg-image-opacity').addEventListener('input', function() {
+                document.getElementById('bg-image-opacity-value').textContent = this.value + '%';
+                if (hasGeneratedOnce) debounce(generateQRCode, 300)();
+            });
+            document.getElementById('bg-image-blur').addEventListener('input', function() {
+                document.getElementById('bg-image-blur-value').textContent = this.value + 'px';
+                if (hasGeneratedOnce) debounce(generateQRCode, 300)();
+            });
+
+            // New: Border Thickness & Radius Sliders
+            document.getElementById('border-thickness').addEventListener('input', function() {
+                document.getElementById('border-thickness-value').textContent = this.value + 'px';
+                if (hasGeneratedOnce) debounce(generateQRCode, 300)();
+            });
+            document.getElementById('border-radius').addEventListener('input', function() {
+                document.getElementById('border-radius-value').textContent = this.value + 'px';
+                if (hasGeneratedOnce) debounce(generateQRCode, 300)();
+            });
+            
+            // Logo upload
+            document.getElementById('logo-upload').addEventListener('change', handleLogoUpload);
+
+            // New: Background Image upload
+            document.getElementById('bg-image-upload').addEventListener('change', handleBgImageUpload);
+            
+            // Real-time generation on input changes
+            const inputs = ['url-text', 'text-content', 'foreground-color', 'background-color', 'error-level', 'qr-pattern',
+                            'contact-firstname', 'contact-lastname', 'contact-phone', 'contact-email',
+                            'wifi-ssid', 'wifi-password', 'wifi-encryption',
+                            'eye-color1', 'eye-color2', 'eye-color3', // New eye colors
+                            'gradient-start-color', 'gradient-end-color', 'enable-gradient', // New gradient colors
+                            'border-color', // New border color
+                        ];
+            inputs.forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('input', () => {
+                        if (hasGeneratedOnce) debounce(generateQRCode, 300)();
+                    });
+                }
+            });
+        }
+
+        function setDefaultValues() {
+            // Set default color values for better UX
+            document.getElementById('foreground-color').value = '#000000';
+            document.getElementById('background-color').value = '#ffffff';
+            document.getElementById('eye-color1').value = '#000000';
+            document.getElementById('eye-color2').value = '#000000';
+            document.getElementById('eye-color3').value = '#000000';
+            document.getElementById('gradient-start-color').value = '#3b82f6';
+            document.getElementById('gradient-end-color').value = '#8b5cf6';
+            document.getElementById('border-color').value = '#000000';
+        }
+
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        function switchTab(tabName) {
+            // Update active tab visually
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+                btn.classList.add('bg-gray-600', 'hover:bg-gray-700');
+            });
+            // Find the button that was clicked and apply active styles
+            const clickedButton = event.target.closest('.tab-btn');
+            if (clickedButton) {
+                clickedButton.classList.remove('bg-gray-600', 'hover:bg-gray-700');
+                clickedButton.classList.add('bg-blue-600', 'hover:bg-blue-700');
+            }
+            
+            // Show correct content panel
+            document.querySelectorAll('.content-panel').forEach(panel => {
+                panel.classList.add('hidden');
+            });
+            document.getElementById(tabName + '-input').classList.remove('hidden');
+
+            if (hasGeneratedOnce) generateQRCode(); // Regenerate QR Code for the new tab content
+        }
+
+        function handleLogoUpload(e) {
+            const file = e.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = new Image();
+                    img.onload = function() {
+                        logoImage = img;
+                        document.getElementById('logo-preview').src = event.target.result;
+                        document.getElementById('logo-preview-container').classList.remove('hidden');
+                        if (hasGeneratedOnce) generateQRCode();
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function removeLogo() {
+            logoImage = null;
+            document.getElementById('logo-preview').src = '';
+            document.getElementById('logo-preview-container').classList.add('hidden');
+            document.getElementById('logo-upload').value = ''; // Clear file input
+            if (hasGeneratedOnce) generateQRCode();
+        }
+
+        function handleBgImageUpload(e) {
+            const file = e.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = new Image();
+                    img.onload = function() {
+                        bgImage = img;
+                        document.getElementById('bg-image-preview').src = event.target.result;
+                        document.getElementById('bg-image-preview-container').classList.remove('hidden');
+                        if (hasGeneratedOnce) generateQRCode();
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function removeBgImage() {
+            bgImage = null;
+            document.getElementById('bg-image-preview').src = '';
+            document.getElementById('bg-image-preview-container').classList.add('hidden');
+            document.getElementById('bg-image-upload').value = ''; // Clear file input
+            if (hasGeneratedOnce) generateQRCode();
+        }
+
+        async function generateQRCode(manualTrigger = false) {
+            if (!hasGeneratedOnce && !manualTrigger) {
+                // Only generate automatically after the first manual trigger
+                return;
+            }
+            hasGeneratedOnce = true; // Set flag after first generation
+
+            let content = '';
+            const activeTabElement = document.querySelector('.content-panel:not(.hidden)');
+            const activeTab = activeTabElement ? activeTabElement.id : 'url-input'; // Default to url-input if none active
+            
+            // Get content based on active tab
+            switch (activeTab) {
+                case 'url-input':
+                    content = document.getElementById('url-text').value.trim();
+                    break;
+                case 'text-input':
+                    content = document.getElementById('text-content').value.trim();
+                    break;
+                case 'contact-input':
+                    const contact = {
+                        fn: document.getElementById('contact-firstname').value,
+                        ln: document.getElementById('contact-lastname').value,
+                        tel: document.getElementById('contact-phone').value,
+                        email: document.getElementById('contact-email').value
+                    };
+                    content = `BEGIN:VCARD\nVERSION:3.0\nFN:${contact.fn} ${contact.ln}\nTEL:${contact.tel}\nEMAIL:${contact.email}\nEND:VCARD`;
+                    break;
+                case 'wifi-input':
+                    const wifi = {
+                        ssid: document.getElementById('wifi-ssid').value,
+                        password: document.getElementById('wifi-password').value,
+                        encryption: document.getElementById('wifi-encryption').value
+                    };
+                    content = `WIFI:S:${wifi.ssid};T:${wifi.encryption};P:${wifi.password};;`;
+                    break;
+            }
+            
+            if (!content) {
+                // Clear QR Code display if no content
+                const qrContainer = document.getElementById('qrcode');
+                qrContainer.innerHTML = `
+                    <div class="text-center text-gray-600">
+                        <i class="fas fa-qrcode text-4xl md:text-6xl mb-3 md:mb-4 opacity-50"></i>
+                        <p class="text-sm md:text-base">Your QR code will appear here</p>
+                    </div>
+                `;
+                updateStats('', 'M', 0); // Reset stats
+                currentQRData = null;
+                return;
+            }
+
+            const size = parseInt(document.getElementById('size-slider').value);
+            const margin = parseInt(document.getElementById('margin-slider').value);
+            const foreground = document.getElementById('foreground-color').value;
+            const background = document.getElementById('background-color').value;
+            const errorLevel = document.getElementById('error-level').value;
+            const pattern = document.getElementById('qr-pattern').value;
+
+            // New: Eye colors
+            const eyeColor1 = document.getElementById('eye-color1').value;
+            const eyeColor2 = document.getElementById('eye-color2').value;
+            const eyeColor3 = document.getElementById('eye-color3').value;
+
+            // New: Gradient settings
+            const enableGradient = document.getElementById('enable-gradient').checked;
+            const gradientStartColor = document.getElementById('gradient-start-color').value;
+            const gradientEndColor = document.getElementById('gradient-end-color').value;
+            const gradientAngle = parseInt(document.getElementById('gradient-angle').value);
+
+            // New: Border settings
+            const borderColor = document.getElementById('border-color').value;
+            const borderThickness = parseInt(document.getElementById('border-thickness').value);
+            const borderRadius = parseInt(document.getElementById('border-radius').value);
+
+            // Clear previous QR Code
+            const qrContainer = document.getElementById('qrcode');
+            qrContainer.innerHTML = '';
+            qrContainer.className = `flex items-center justify-center w-full h-full pattern-${pattern}`;
+            
+            // Create canvas for QR Code
+            canvas = document.createElement('canvas');
+            // Set canvas dimensions based on desired QR size, but let CSS handle scaling within wrapper
+            canvas.width = size;
+            canvas.height = size;
+            qrContainer.appendChild(canvas);
+            
+            try {
+                const qrOptions = {
+                    width: size,
+                    margin: margin,
+                    color: {
+                        dark: foreground,
+                        light: background
+                    },
+                    errorCorrectionLevel: errorLevel
+                };
+
+                // Apply eye colors if different from foreground
+                // Note: QRCode.js doesn't directly support individual eye colors.
+                // This will apply the first eye color to all dark modules if different.
+                // For true individual eye customization, a custom renderer (like Fabric.js) would be needed.
+                if (eyeColor1 !== foreground || eyeColor2 !== foreground || eyeColor3 !== foreground) {
+                    qrOptions.color.dark = eyeColor1; // Simplified: uses eyeColor1 for all dark modules
+                }
+
+                // Generate QR code
+                await new Promise((resolve, reject) => {
+                    QRCode.toCanvas(canvas, content, qrOptions, function (error) {
+                        if (error) {
+                            console.error('QR Generation Error:', error);
+                            showNotification('Error generating QR code: ' + error.message, 'error');
+                            reject(error);
+                            return;
+                        }
+                        resolve();
+                    });
+                });
+
+                const ctx = canvas.getContext('2d');
+
+                // New: Draw Background Image
+                if (bgImage) {
+                    const tempCanvas = document.createElement('canvas');
+                    tempCanvas.width = canvas.width;
+                    tempCanvas.height = canvas.height;
+                    const tempCtx = tempCanvas.getContext('2d');
+
+                    tempCtx.drawImage(bgImage, 0, 0, tempCanvas.width, tempCanvas.height);
+
+                    // Apply blur to background image
+                    const blurValue = parseInt(document.getElementById('bg-image-blur').value);
+                    if (blurValue > 0) {
+                        tempCtx.filter = `blur(${blurValue}px)`;
+                        tempCtx.drawImage(bgImage, 0, 0, tempCanvas.width, tempCanvas.height); // Redraw with blur
+                        tempCtx.filter = 'none'; // Reset filter
+                    }
+
+                    // Draw the QR code on top of the background image with opacity
+                    ctx.globalAlpha = parseInt(document.getElementById('bg-image-opacity').value) / 100;
+                    ctx.drawImage(tempCanvas, 0, 0);
+                    ctx.globalAlpha = 1; // Reset alpha
+                }
+
+                // New: Apply Gradient to QR Code (re-draw QR modules with gradient)
+                if (enableGradient) {
+                    // This is a simplified approach due to QRCode.js limitations.
+                    // For a true gradient on QR modules, you'd need to iterate through the QR data
+                    // and draw each module with a calculated gradient color.
+                    // For now, we'll apply the gradient as a fill style before drawing the QR.
+                    // This will make the *entire* QR code area gradient, not just the dark modules.
+                    // A more robust solution would involve a library like `qr-code-styling` or `fabric.js` for custom drawing.
+
+                    // Create a temporary canvas to draw the gradient
+                    const gradientCanvas = document.createElement('canvas');
+                    gradientCanvas.width = canvas.width;
+                    gradientCanvas.height = canvas.height;
+                    const gradientCtx = gradientCanvas.getContext('2d');
+
+                    const gradient = gradientCtx.createLinearGradient(
+                        Math.cos(gradientAngle * Math.PI / 180) * canvas.width / 2 + canvas.width / 2,
+                        Math.sin(gradientAngle * Math.PI / 180) * canvas.height / 2 + canvas.height / 2,
+                        -Math.cos(gradientAngle * Math.PI / 180) * canvas.width / 2 + canvas.width / 2,
+                        -Math.sin(gradientAngle * Math.PI / 180) * canvas.height / 2 + canvas.height / 2
+                    );
+                    gradient.addColorStop(0, gradientStartColor);
+                    gradient.addColorStop(1, gradientEndColor);
+                    gradientCtx.fillStyle = gradient;
+                    gradientCtx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    // Get the QR code image data
+                    const qrImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    const qrData = qrImageData.data;
+
+                    // Apply the gradient to the dark modules of the QR code
+                    const gradientImageData = gradientCtx.getImageData(0, 0, canvas.width, canvas.height);
+                    const gradientData = gradientImageData.data;
+
+                    for (let i = 0; i < qrData.length; i += 4) {
+                        // Check if the pixel is a dark module (assuming black foreground)
+                        // This is a simple check, might need refinement for complex foregrounds
+                        if (qrData[i] < 128 && qrData[i+1] < 128 && qrData[i+2] < 128) { // If it's a dark pixel
+                            qrData[i] = gradientData[i];       // Red
+                            qrData[i + 1] = gradientData[i + 1]; // Green
+                            qrData[i + 2] = gradientData[i + 2]; // Blue
+                        }
+                    }
+                    ctx.putImageData(qrImageData, 0, 0);
+                }
+
+                // Add logo if exists (always on top)
+                if (logoImage) {
+                    const logoSize = size * (parseInt(document.getElementById('logo-size').value) / 100);
+                    const logoOpacity = parseInt(document.getElementById('logo-opacity').value) / 100;
+                    
+                    // Draw logo in center
+                    ctx.globalAlpha = logoOpacity;
+                    const logoX = (size - logoSize) / 2;
+                    const logoY = (size - logoSize) / 2;
+                    ctx.drawImage(logoImage, logoX, logoY, logoSize, logoSize);
+                    ctx.globalAlpha = 1; // Reset alpha
+                }
+
+                // New: Draw Border/Frame
+                if (borderThickness > 0) {
+                    ctx.strokeStyle = borderColor;
+                    ctx.lineWidth = borderThickness;
+                    ctx.lineJoin = 'round'; // For rounded corners
+                    ctx.beginPath();
+                    ctx.roundRect(
+                        borderThickness / 2, 
+                        borderThickness / 2, 
+                        canvas.width - borderThickness, 
+                        canvas.height - borderThickness, 
+                        borderRadius
+                    );
+                    ctx.stroke();
+                }
+                
+                currentQRData = {
+                    content: content,
+                    size: size,
+                    margin: margin,
+                    foreground: foreground,
+                    background: background,
+                    errorLevel: errorLevel,
+                    pattern: pattern,
+                    canvas: canvas,
+                    eyeColor1: eyeColor1,
+                    eyeColor2: eyeColor2,
+                    eyeColor3: eyeColor3,
+                    enableGradient: enableGradient,
+                    gradientStartColor: gradientStartColor,
+                    gradientEndColor: gradientEndColor,
+                    gradientAngle: gradientAngle,
+                    borderColor: borderColor,
+                    borderThickness: borderThickness,
+                    borderRadius: borderRadius,
+                    bgImage: bgImage,
+                    bgImageOpacity: parseInt(document.getElementById('bg-image-opacity').value) / 100,
+                    bgImageBlur: parseInt(document.getElementById('bg-image-blur').value),
+                };
+                
+                // Update stats
+                updateStats(content, errorLevel, size);
+                showNotification('QR code generated successfully!', 'success');
+            } catch (error) {
+                showNotification('Error: ' + error.message, 'error');
+            }
+        }
+
+        function updateStats(content, errorLevel, size) {
+            document.getElementById('data-capacity').textContent = content.length + ' characters';
+            document.getElementById('error-correction').textContent = 
+                errorLevel === 'L' ? 'Low (7%)' :
+                errorLevel === 'M' ? 'Medium (15%)' :
+                errorLevel === 'Q' ? 'Quartile (25%)' : 'High (30%)';
+            document.getElementById('qr-version').textContent = 'Auto'; // QR Code library handles version automatically
+            
+            // Calculate approximate file size (simplified)
+            const fileSize = Math.round((size * size * 4) / 1024); // Rough estimate in KB
+            document.getElementById('file-size').textContent = fileSize + ' KB';
+        }
+
+        function adjustQR(property, value) {
+            if (!currentQRData || !currentQRData.canvas) {
+                showNotification('Please generate a QR Code first', 'warning');
+                return;
+            }
+            
+            const canvas = currentQRData.canvas;
+            const ctx = canvas.getContext('2d');
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imageData.data;
+            
+            for (let i = 0; i < data.length; i += 4) {
+                if (property === 'brightness') {
+                    data[i] = Math.max(0, Math.min(255, data[i] + value));    // Red
+                    data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + value)); // Green
+                    data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + value)); // Blue
+                } else if (property === 'contrast') {
+                    const factor = (259 * (value + 255)) / (255 * (259 - value));
+                    data[i] = Math.max(0, Math.min(255, factor * (data[i] - 128) + 128));
+                    data[i + 1] = Math.max(0, Math.min(255, factor * (data[i + 1] - 128) + 128));
+                    data[i + 2] = Math.max(0, Math.min(255, factor * (data[i + 2] - 128) + 128));
+                }
+            }
+            ctx.putImageData(imageData, 0, 0);
+
+            // Re-add logo and border after adjustments
+            if (logoImage) {
+                const logoSize = canvas.width * (parseInt(document.getElementById('logo-size').value) / 100);
+                const logoOpacity = parseInt(document.getElementById('logo-opacity').value) / 100;
+                ctx.globalAlpha = logoOpacity;
+                const logoX = (canvas.width - logoSize) / 2;
+                const logoY = (canvas.height - logoSize) / 2;
+                ctx.drawImage(logoImage, logoX, logoY, logoSize, logoSize);
+                ctx.globalAlpha = 1;
+            }
+            const borderThickness = parseInt(document.getElementById('border-thickness').value);
+            const borderRadius = parseInt(document.getElementById('border-radius').value);
+            if (borderThickness > 0) {
+                ctx.strokeStyle = document.getElementById('border-color').value;
+                ctx.lineWidth = borderThickness;
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.roundRect(
+                    borderThickness / 2, 
+                    borderThickness / 2, 
+                    canvas.width - borderThickness, 
+                    canvas.height - borderThickness, 
+                    borderRadius
+                );
+                ctx.stroke();
+            }
+        }
+
+        function downloadQR(format) {
+            if (!currentQRData || !currentQRData.canvas) {
+                showNotification('Please generate a QR Code first to download', 'warning');
+                return;
+            }
+            
+            const canvas = currentQRData.canvas;
+            const filename = 'qrcode.' + format;
+
+            if (format === 'png' || format === 'jpeg') {
+                const image = canvas.toDataURL('image/' + format);
+                const link = document.createElement('a');
+                link.download = filename;
+                link.href = image;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            } else if (format === 'svg') {
+                // For SVG, we need to regenerate using the library's SVG method
+                QRCode.toString(currentQRData.content, {
+                    width: currentQRData.size,
+                    margin: currentQRData.margin,
+                    color: {
+                        dark: currentQRData.foreground,
+                        light: currentQRData.background
+                    },
+                    errorCorrectionLevel: currentQRData.errorLevel
+                }, function (err, svgString) {
+                    if (err) {
+                        showNotification('Error generating SVG: ' + err.message, 'error');
+                        return;
+                    }
+                    // If logo is present, we need to embed it into the SVG
+                    if (logoImage) {
+                        const logoSize = currentQRData.size * (parseInt(document.getElementById('logo-size').value) / 100);
+                        const logoOpacity = parseInt(document.getElementById('logo-opacity').value) / 100;
+                        const logoX = (currentQRData.size - logoSize) / 2;
+                        const logoY = (currentQRData.size - logoSize) / 2;
+
+                        const parser = new DOMParser();
+                        const svgDoc = parser.parseFromString(svgString, "image/svg+xml");
+                        const svgElement = svgDoc.documentElement;
+
+                        const imgElement = svgDoc.createElementNS("http://www.w3.org/2000/svg", "image");
+                        imgElement.setAttribute("href", logoImage.src);
+                        imgElement.setAttribute("x", logoX);
+                        imgElement.setAttribute("y", logoY);
+                        imgElement.setAttribute("width", logoSize);
+                        imgElement.setAttribute("height", logoSize);
+                        imgElement.setAttribute("opacity", logoOpacity);
+                        
+                        svgElement.appendChild(imgElement);
+                        svgString = new XMLSerializer().serializeToString(svgDoc);
+                    }
+
+                    // New: Embed background image into SVG (complex, simplified for now)
+                    if (bgImage) {
+                        const parser = new DOMParser();
+                        const svgDoc = parser.parseFromString(svgString, "image/svg+xml");
+                        const svgElement = svgDoc.documentElement;
+
+                        const bgImgElement = svgDoc.createElementNS("http://www.w3.org/2000/svg", "image");
+                        bgImgElement.setAttribute("href", bgImage.src);
+                        bgImgElement.setAttribute("x", "0");
+                        bgImgElement.setAttribute("y", "0");
+                        bgImgElement.setAttribute("width", currentQRData.size);
+                        bgImgElement.setAttribute("height", currentQRData.size);
+                        bgImgElement.setAttribute("opacity", currentQRData.bgImageOpacity);
+                        // SVG blur is complex, might not be directly supported by all viewers
+                        if (currentQRData.bgImageBlur > 0) {
+                            const filter = svgDoc.createElementNS("http://www.w3.org/2000/svg", "filter");
+                            filter.setAttribute("id", "blurFilter");
+                            const feGaussianBlur = svgDoc.createElementNS("http://www.w3.org/2000/svg", "feGaussianBlur");
+                            feGaussianBlur.setAttribute("in", "SourceGraphic");
+                            feGaussianBlur.setAttribute("stdDeviation", currentQRData.bgImageBlur / 2); // Adjust blur for SVG
+                            filter.appendChild(feGaussianBlur);
+                            svgElement.insertBefore(filter, svgElement.firstChild);
+                            bgImgElement.setAttribute("filter", "url(#blurFilter)");
+                        }
+                        svgElement.insertBefore(bgImgElement, svgElement.firstChild); // Place background image first
+                        svgString = new XMLSerializer().serializeToString(svgDoc);
+                    }
+
+                    // New: Embed border into SVG
+                    if (currentQRData.borderThickness > 0) {
+                        const parser = new DOMParser();
+                        const svgDoc = parser.parseFromString(svgString, "image/svg+xml");
+                        const svgElement = svgDoc.documentElement;
+
+                        const rectElement = svgDoc.createElementNS("http://www.w3.org/2000/svg", "rect");
+                        rectElement.setAttribute("x", currentQRData.borderThickness / 2);
+                        rectElement.setAttribute("y", currentQRData.borderThickness / 2);
+                        rectElement.setAttribute("width", currentQRData.size - currentQRData.borderThickness);
+                        rectElement.setAttribute("height", currentQRData.size - currentQRData.borderThickness);
+                        rectElement.setAttribute("fill", "none");
+                        rectElement.setAttribute("stroke", currentQRData.borderColor);
+                        rectElement.setAttribute("stroke-width", currentQRData.borderThickness);
+                        rectElement.setAttribute("rx", currentQRData.borderRadius);
+                        rectElement.setAttribute("ry", currentQRData.borderRadius);
+                        svgElement.appendChild(rectElement);
+                        svgString = new XMLSerializer().serializeToString(svgDoc);
+                    }
+
+                    const blob = new Blob([svgString], { type: 'image/svg+xml' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.download = filename;
+                    link.href = url;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+                });
+            } else if (format === 'pdf') {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({
+                    unit: 'px',
+                    format: [canvas.width + 20, canvas.height + 20] // Add some padding
+                });
+                const imgData = canvas.toDataURL('image/png');
+                pdf.addImage(imgData, 'PNG', 10, 10, canvas.width, canvas.height);
+                pdf.save(filename);
+            }
+            showNotification(`QR code downloaded as ${format.toUpperCase()}!`, 'success');
+        }
+
+        function shareSocial(platform) {
+            if (!currentQRData || !currentQRData.canvas) {
+                showNotification('Please generate a QR Code first to share', 'warning');
+                return;
+            }
+            
+            const imageUrl = currentQRData.canvas.toDataURL('image/png');
+            const text = encodeURIComponent("Check out this QR Code I generated with Ultimate QR Code Studio Pro!");
+            const url = encodeURIComponent(window.location.href);
+
+            let shareUrl = '';
+            switch (platform) {
+                case 'facebook':
+                    shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${url}&quote=${text}`;
+                    break;
+                case 'twitter':
+                    shareUrl = `https://twitter.com/intent/tweet?text=${text}&url=${url}`;
+                    break;
+                case 'linkedin':
+                    shareUrl = `https://www.linkedin.com/shareArticle?mini=true&url=${url}&title=QR%20Code%20Generated&summary=${text}`;
+                    break;
+                case 'whatsapp':
+                    shareUrl = `https://api.whatsapp.com/send?text=${text}%20${url}`;
+                    break;
+                default:
+                    showNotification('Unsupported share platform.', 'error');
+                    return;
+            }
+            window.open(shareUrl, '_blank');
+        }
+
+        function copyToClipboard() {
+            if (!currentQRData || !currentQRData.canvas) {
+                showNotification('Please generate a QR Code first to copy', 'warning');
+                return;
+            }
+            currentQRData.canvas.toBlob(function(blob) {
+                const item = new ClipboardItem({ "image/png": blob });
+                navigator.clipboard.write([item]).then(function() {
+                    showNotification('QR code copied to clipboard!', 'success');
+                }, function(error) {
+                    console.error('Failed to copy QR code:', error);
+                    showNotification('Failed to copy QR code. Please try again.', 'error');
+                });
+            }, 'image/png');
+        }
+
+        function shareEmail() {
+            if (!currentQRData || !currentQRData.canvas) {
+                showNotification('Please generate a QR Code first to share via email', 'warning');
+                return;
+            }
+            const subject = encodeURIComponent("My QR Code from Ultimate QR Code Studio Pro");
+            const body = encodeURIComponent("Hello,\n\nHere is the QR code I generated:\n\n[QR Code Image - please paste from clipboard if not attached]\n\nCreate your own at: " + window.location.href);
+            window.location.href = `mailto:?subject=${subject}&body=${body}`;
+            showNotification('Email client opened. Please attach the QR code manually.', 'info');
+        }
+
+        function subscribeYouTube() {
+            window.open('https://www.youtube.com/@frusto360?sub_confirmation=1', '_blank');
+        }
+
+        function contactMe() {
+            const emailAddress = 'frusto360@gmail.com';
+            const subject = encodeURIComponent("Inquiry from Ultimate QR Code Studio Pro");
+            const body = encodeURIComponent("Hello,\n\nI am writing to you from the Ultimate QR Code Studio Pro application.\n\n[Your message here]");
+            window.location.href = `mailto:${emailAddress}?subject=${subject}&body=${body}`;
+            showNotification('Opening email client to contact example@mail.com', 'info');
+        }
+
+        function batchGenerate() {
+            showNotification('Batch Generation is an advanced feature under development. It would allow generating multiple QR Codes from a list of data.', 'info');
+        }
+
+        function showNotification(message, type) {
+            // Simple notification system (can be enhanced with a dedicated UI)
+            const notificationDiv = document.createElement('div');
+            notificationDiv.textContent = message;
+            notificationDiv.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                padding: 10px 20px;
+                border-radius: 8px;
+                color: white;
+                font-weight: bold;
+                z-index: 1000;
+                opacity: 0;
+                transition: opacity 0.5s ease-in-out;
+            `;
+
+            if (type === 'success') {
+                notificationDiv.style.backgroundColor = 'var(--success)';
+            } else if (type === 'error') {
+                notificationDiv.style.backgroundColor = 'var(--error)';
+            } else if (type === 'warning') {
+                notificationDiv.style.backgroundColor = 'var(--warning)';
+            } else {
+                notificationDiv.style.backgroundColor = 'var(--primary)';
+            }
+
+            document.body.appendChild(notificationDiv);
+
+            setTimeout(() => {
+                notificationDiv.style.opacity = 1;
+            }, 10); // Small delay to trigger transition
+
+            setTimeout(() => {
+                notificationDiv.style.opacity = 0;
+                notificationDiv.addEventListener('transitionend', () => notificationDiv.remove());
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
